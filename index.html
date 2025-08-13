@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="fr-BE">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hauteurs d'un Triangle - Application Interactive</title>
+    <style>
+        /* --- VARIABLES DE STYLE --- */
+        :root {
+            --color-background: #f0f4f8;
+            --color-text: #1e293b;
+            --color-primary: #3b82f6;
+            --color-primary-dark: #2563eb;
+            --color-accent: #f43f5e;
+            --color-grid: #cbd5e1;
+            --color-triangle: #0f172a;
+            --color-height: #16a34a;
+            --color-orthocenter: #d946ef;
+            --color-feet: var(--color-height);
+            --color-right-angle: #94a3b8;
+            --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+
+        /* --- STRUCTURE & MISE EN PAGE --- */
+        body {
+            font-family: var(--font-family);
+            background-color: var(--color-background);
+            color: var(--color-text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: row;
+            flex-grow: 1;
+            min-height: 0; /* Fix flexbox overflow issue */
+        }
+
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            min-width: 0; /* Fix flexbox overflow issue */
+        }
+
+        .svg-container {
+            flex-grow: 1;
+            position: relative;
+            border: 1px solid var(--color-grid);
+            border-radius: 0.5rem;
+            background-color: white;
+        }
+
+        #geometry-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .controls-panel {
+            width: 320px;
+            flex-shrink: 0;
+            padding: 1rem;
+            border-left: 1px solid var(--color-grid);
+            overflow-y: auto;
+            background-color: #f8fafc;
+        }
+
+        /* --- ÉLÉMENTS D'INTERFACE (UI) --- */
+        h1, h2, h3 {
+            margin-top: 0;
+            color: var(--color-primary-dark);
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--color-grid);
+        }
+        .control-group:last-child {
+            border-bottom: none;
+        }
+
+        .control-group h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+        }
+        .checkbox-label input {
+            margin-right: 0.5rem;
+            width: 1.25em;
+            height: 1.25em;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+        
+        .button {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--color-primary);
+            background-color: var(--color-primary);
+            color: white;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s, transform 0.1s;
+            text-align: center;
+        }
+        .button:hover {
+            background-color: var(--color-primary-dark);
+        }
+        .button:active {
+            transform: scale(0.98);
+        }
+        .button.secondary {
+            background-color: white;
+            color: var(--color-primary);
+        }
+        .button.secondary:hover {
+            background-color: #eff6ff;
+        }
+
+        .reminder-box {
+            background-color: #e0f2fe;
+            border: 1px solid #7dd3fc;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            font-size: 0.9rem;
+        }
+        .reminder-box h3 {
+            color: #0c4a6e;
+        }
+        .reminder-box ul {
+            padding-left: 1.25rem;
+            margin: 0;
+        }
+        .reminder-box li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* --- ÉLÉMENTS SVG --- */
+        .grid-line {
+            stroke: var(--color-grid);
+            stroke-width: 0.5;
+        }
+
+        .triangle-side {
+            stroke: var(--color-triangle);
+            stroke-width: 4;
+            stroke-linecap: round;
+            fill: none;
+        }
+
+        .vertex {
+            fill: var(--color-primary);
+            cursor: grab;
+            transition: r 0.2s;
+        }
+        .vertex.selected {
+            stroke: var(--color-accent);
+            stroke-width: 3;
+        }
+        .vertex:focus {
+            outline: none;
+            stroke: var(--color-accent);
+            stroke-width: 3;
+        }
+
+        .height-line {
+            stroke: var(--color-height);
+            stroke-width: 1.5;
+            stroke-dasharray: 4 2;
+        }
+
+        .height-foot {
+            fill: var(--color-feet);
+            stroke: white;
+            stroke-width: 1.5;
+        }
+
+        .orthocenter {
+            stroke: var(--color-orthocenter);
+            stroke-width: 2.5;
+            fill: none;
+        }
+
+        .right-angle {
+            stroke: var(--color-right-angle);
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .label {
+            font-family: var(--font-family);
+            font-size: 16px;
+            font-weight: bold;
+            fill: var(--color-text);
+            text-anchor: middle;
+            paint-order: stroke;
+            stroke: white;
+            stroke-width: 3px;
+            stroke-linecap: butt;
+            stroke-linejoin: miter;
+        }
+        .label.orthocenter-label {
+            fill: var(--color-orthocenter);
+        }
+        .label.foot-label {
+            font-size: 14px;
+            fill: var(--color-height);
+        }
+        
+        .warning-message {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #fef2f2;
+            color: #b91c1c;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            border: 1px solid #ef4444;
+            font-weight: 500;
+            display: none; /* Hidden by default */
+        }
+        
+        /* --- RESPONSIVE DESIGN --- */
+        @media (max-width: 900px) {
+            .app-container {
+                flex-direction: column-reverse;
+            }
+            .controls-panel {
+                width: auto;
+                height: 280px;
+                flex-shrink: 0;
+                border-left: none;
+                border-top: 1px solid var(--color-grid);
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Panneau de contrôle -->
+        <aside class="controls-panel">
+            <h1>Hauteurs du Triangle</h1>
+            
+            <div class="control-group">
+                <h3>Affichage</h3>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="check-grid" checked> Grille
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="check-labels" checked> Étiquettes (A, B, C, O...)
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="check-right-angles" checked> Angles droits
+                </label>
+            </div>
+
+            <div class="control-group">
+                <h3>Actions</h3>
+                <div class="button-group">
+                    <button id="btn-reset" class="button secondary">Réinitialiser</button>
+                    <button id="btn-fit-view" class="button secondary">Centrer</button>
+                    <button id="btn-export-svg" class="button">Exporter SVG</button>
+                    <button id="btn-export-png" class="button">Exporter PNG</button>
+                </div>
+            </div>
+
+            <div class="control-group reminder-box">
+                <h3>Rappel</h3>
+                <ul>
+                    <li><strong>Hauteur</strong> : segment partant d'un sommet et qui est perpendiculaire au côté opposé.</li>
+                    <li><strong>Pied de la hauteur</strong> : point où la hauteur "touche" le côté opposé.</li>
+                    <li><strong>Orthocentre</strong> : point où les 3 hauteurs se croisent.</li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Contenu principal avec le SVG -->
+        <main class="main-content">
+            <div class="svg-container">
+                <svg id="geometry-svg"></svg>
+                <div id="warning-msg" class="warning-message">Triangle dégénéré : les hauteurs ne sont pas définies.</div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- CONSTANTES & ÉTAT ---
+        const svg = document.getElementById('geometry-svg');
+        const warningMsg = document.getElementById('warning-msg');
+        const EPSILON = 1e-9; // Tolérance pour les calculs en virgule flottante
+
+        let state = {
+            vertices: {
+                A: { x: 200, y: 400 },
+                B: { x: 600, y: 400 },
+                C: { x: 400, y: 150 },
+            },
+            ui: {
+                showGrid: true,
+                showLabels: true,
+                showRightAngles: true,
+            },
+            interaction: {
+                draggedVertex: null,
+                selectedVertexKey: null,
+                svgRect: null,
+            }
+        };
+
+        // --- ÉLÉMENTS DOM ---
+        const controls = {
+            checkGrid: document.getElementById('check-grid'),
+            checkLabels: document.getElementById('check-labels'),
+            checkRightAngles: document.getElementById('check-right-angles'),
+            btnReset: document.getElementById('btn-reset'),
+            btnFitView: document.getElementById('btn-fit-view'),
+            btnExportSVG: document.getElementById('btn-export-svg'),
+            btnExportPNG: document.getElementById('btn-export-png'),
+        };
+
+        // --- FONCTIONS DE CALCUL GÉOMÉTRIQUE (PURES) ---
+
+        /**
+         * Calcule le produit scalaire de deux vecteurs.
+         * @param {{x: number, y: number}} u 
+         * @param {{x: number, y: number}} v 
+         * @returns {number}
+         */
+        const dotProduct = (u, v) => u.x * v.x + u.y * v.y;
+
+        /**
+         * Calcule le carré de la magnitude d'un vecteur.
+         * @param {{x: number, y: number}} v 
+         * @returns {number}
+         */
+        const magnitudeSq = (v) => v.x * v.x + v.y * v.y;
+
+        /**
+         * Calcule le pied de la hauteur d'un point P sur un segment [AB].
+         * @param {{x: number, y: number}} P Le sommet.
+         * @param {{x: number, y: number}} A Le début de la base.
+         * @param {{x: number, y: number}} B La fin de la base.
+         * @returns {{x: number, y: number}|null} Les coordonnées du pied ou null si la base est un point.
+         */
+        const getFootOfAltitude = (P, A, B) => {
+            const vecAB = { x: B.x - A.x, y: B.y - A.y };
+            const vecAP = { x: P.x - A.x, y: P.y - A.y };
+            const magSqAB = magnitudeSq(vecAB);
+
+            if (magSqAB < EPSILON) return null; // Base est un point
+
+            const t = dotProduct(vecAP, vecAB) / magSqAB;
+            return { x: A.x + t * vecAB.x, y: A.y + t * vecAB.y };
+        };
+
+        /**
+         * Calcule l'intersection de deux droites (p1, p2) et (p3, p4).
+         * @returns {{x: number, y: number}|null} Le point d'intersection ou null.
+         */
+        const getLineIntersection = (p1, p2, p3, p4) => {
+            const d1x = p2.x - p1.x;
+            const d1y = p2.y - p1.y;
+            const d2x = p4.x - p3.x;
+            const d2y = p4.y - p3.y;
+
+            const determinant = d1x * d2y - d1y * d2x;
+            if (Math.abs(determinant) < EPSILON) return null; // Lignes parallèles
+
+            const t = ((p3.x - p1.x) * d2y - (p3.y - p1.y) * d2x) / determinant;
+            return { x: p1.x + t * d1x, y: p1.y + t * d1y };
+        };
+        
+        /**
+         * Vérifie si le triangle est dégénéré (sommets alignés).
+         * @param {{x, y}} A, B, C
+         * @returns {boolean}
+         */
+        const isDegenerate = (A, B, C) => {
+            // Utilise l'aire du triangle. Si proche de 0, les points sont alignés.
+            const area = Math.abs(A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y)) / 2;
+            return area < 1; // 1 pixel carré de tolérance
+        };
+
+        // --- FONCTIONS DE RENDU SVG ---
+
+        /**
+         * Crée ou met à jour un élément SVG.
+         * @param {string} tag Le type de tag (line, circle, etc.).
+         * @param {string} id L'ID de l'élément.
+         * @param {object} attributes Les attributs à définir.
+         * @param {SVGElement} parent Le parent auquel attacher l'élément.
+         * @returns {SVGElement} L'élément créé ou mis à jour.
+         */
+        function createOrUpdateSVGElement(tag, id, attributes, parent) {
+            let el = document.getElementById(id);
+            if (!el) {
+                el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+                el.id = id;
+                parent.appendChild(el);
+            }
+            for (const attr in attributes) {
+                el.setAttribute(attr, attributes[attr]);
+            }
+            return el;
+        }
+
+        function drawGrid() {
+            const gridGroup = createOrUpdateSVGElement('g', 'grid-group', {}, svg);
+            if (!state.ui.showGrid) {
+                gridGroup.innerHTML = '';
+                return;
+            }
+
+            const { width, height } = state.interaction.svgRect;
+            const step = 25;
+            let pathData = '';
+
+            for (let x = 0; x < width; x += step) {
+                pathData += `M ${x} 0 V ${height} `;
+            }
+            for (let y = 0; y < height; y += step) {
+                pathData += `M 0 ${y} H ${width} `;
+            }
+            createOrUpdateSVGElement('path', 'grid-lines', { d: pathData, class: 'grid-line' }, gridGroup);
+        }
+
+        function drawAll() {
+            const { A, B, C } = state.vertices;
+            
+            // Groupes SVG pour l'ordre de rendu
+            const constructionGroup = createOrUpdateSVGElement('g', 'construction-group', {}, svg);
+            const triangleGroup = createOrUpdateSVGElement('g', 'triangle-group', {}, svg);
+            const labelGroup = createOrUpdateSVGElement('g', 'label-group', {}, svg);
+
+            const degenerate = isDegenerate(A, B, C);
+            warningMsg.style.display = degenerate ? 'block' : 'none';
+            constructionGroup.style.display = degenerate ? 'none' : 'block';
+
+            // Dessiner le triangle
+            createOrUpdateSVGElement('path', 'triangle-path', {
+                d: `M ${A.x} ${A.y} L ${B.x} ${B.y} L ${C.x} ${C.y} Z`,
+                class: 'triangle-side'
+            }, triangleGroup);
+
+            if (!degenerate) {
+                // Calculs géométriques
+                const H_a = getFootOfAltitude(A, B, C);
+                const H_b = getFootOfAltitude(B, A, C);
+                const H_c = getFootOfAltitude(C, A, B);
+                const O = getLineIntersection(A, H_a, B, H_b);
+
+                // Dessiner les hauteurs
+                if (H_a) createOrUpdateSVGElement('line', 'height-A', { x1: A.x, y1: A.y, x2: H_a.x, y2: H_a.y, class: 'height-line' }, constructionGroup);
+                if (H_b) createOrUpdateSVGElement('line', 'height-B', { x1: B.x, y1: B.y, x2: H_b.x, y2: H_b.y, class: 'height-line' }, constructionGroup);
+                if (H_c) createOrUpdateSVGElement('line', 'height-C', { x1: C.x, y1: C.y, x2: H_c.x, y2: H_c.y, class: 'height-line' }, constructionGroup);
+
+                // Dessiner les pieds des hauteurs
+                if (H_a) createOrUpdateSVGElement('circle', 'foot-Ha', { cx: H_a.x, cy: H_a.y, r: 5, class: 'height-foot' }, constructionGroup);
+                if (H_b) createOrUpdateSVGElement('circle', 'foot-Hb', { cx: H_b.x, cy: H_b.y, r: 5, class: 'height-foot' }, constructionGroup);
+                if (H_c) createOrUpdateSVGElement('circle', 'foot-Hc', { cx: H_c.x, cy: H_c.y, r: 5, class: 'height-foot' }, constructionGroup);
+
+                // Dessiner l'orthocentre
+                if (O) {
+                    createOrUpdateSVGElement('path', 'orthocenter-O', {
+                        d: `M ${O.x - 6} ${O.y - 6} L ${O.x + 6} ${O.y + 6} M ${O.x - 6} ${O.y + 6} L ${O.x + 6} ${O.y - 6}`,
+                        class: 'orthocenter'
+                    }, constructionGroup);
+                }
+                
+                // Dessiner les angles droits
+                const rightAngleGroup = createOrUpdateSVGElement('g', 'right-angle-group', { visibility: state.ui.showRightAngles ? 'visible' : 'hidden' }, constructionGroup);
+                rightAngleGroup.innerHTML = ''; // Clear previous
+                if (H_a) drawRightAngle(H_a, B, A, rightAngleGroup);
+                if (H_b) drawRightAngle(H_b, A, B, rightAngleGroup);
+                if (H_c) drawRightAngle(H_c, A, C, rightAngleGroup);
+
+
+                // Dessiner les étiquettes
+                labelGroup.innerHTML = ''; // Clear previous labels
+                if (state.ui.showLabels) {
+                    createOrUpdateSVGElement('text', 'label-A', { x: A.x, y: A.y - 15, class: 'label' }, labelGroup).textContent = 'A';
+                    createOrUpdateSVGElement('text', 'label-B', { x: B.x, y: B.y - 15, class: 'label' }, labelGroup).textContent = 'B';
+                    createOrUpdateSVGElement('text', 'label-C', { x: C.x, y: C.y - 15, class: 'label' }, labelGroup).textContent = 'C';
+                    if (O) createOrUpdateSVGElement('text', 'label-O', { x: O.x + 15, y: O.y, class: 'label orthocenter-label' }, labelGroup).textContent = 'O';
+                    if (H_a) createOrUpdateSVGElement('text', 'label-Ha', { x: H_a.x, y: H_a.y + 20, class: 'label foot-label' }, labelGroup).textContent = 'Ha';
+                    if (H_b) createOrUpdateSVGElement('text', 'label-Hb', { x: H_b.x, y: H_b.y + 20, class: 'label foot-label' }, labelGroup).textContent = 'Hb';
+                    if (H_c) createOrUpdateSVGElement('text', 'label-Hc', { x: H_c.x, y: H_c.y + 20, class: 'label foot-label' }, labelGroup).textContent = 'Hc';
+                }
+            }
+            
+            // Dessiner les sommets (par-dessus tout le reste)
+            Object.keys(state.vertices).forEach(key => {
+                const v = state.vertices[key];
+                const vertexEl = createOrUpdateSVGElement('circle', `vertex-${key}`, {
+                    cx: v.x, cy: v.y, r: 12, class: 'vertex', 'data-key': key, tabindex: 0, 'aria-label': `Sommet ${key}`
+                }, triangleGroup);
+                vertexEl.classList.toggle('selected', key === state.interaction.selectedVertexKey);
+            });
+        }
+        
+        function drawRightAngle(corner, p1, p2, parent) {
+            const size = 12;
+            const v1 = { x: p1.x - corner.x, y: p1.y - corner.y };
+            const v2 = { x: p2.x - corner.x, y: p2.y - corner.y };
+            
+            const mag1 = Math.sqrt(magnitudeSq(v1));
+            const mag2 = Math.sqrt(magnitudeSq(v2));
+
+            if(mag1 < EPSILON || mag2 < EPSILON) return;
+
+            const u1 = { x: v1.x / mag1, y: v1.y / mag1 };
+            const u2 = { x: v2.x / mag2, y: v2.y / mag2 };
+
+            const pA = { x: corner.x + size * u1.x, y: corner.y + size * u1.y };
+            const pB = { x: corner.x + size * (u1.x + u2.x), y: corner.y + size * (u1.y + u2.y) };
+            const pC = { x: corner.x + size * u2.x, y: corner.y + size * u2.y };
+            
+            createOrUpdateSVGElement('path', '', {
+                d: `M ${pA.x} ${pA.y} L ${pB.x} ${pB.y} L ${pC.x} ${pC.y}`,
+                class: 'right-angle'
+            }, parent);
+        }
+
+        // --- GESTION DES INTERACTIONS ---
+
+        function getMousePos(evt) {
+            const CTM = svg.getScreenCTM();
+            return {
+                x: (evt.clientX - CTM.e) / CTM.a,
+                y: (evt.clientY - CTM.f) / CTM.d
+            };
+        }
+
+        function handlePointerDown(e) {
+            if (e.target.classList.contains('vertex')) {
+                e.preventDefault();
+                e.target.setPointerCapture(e.pointerId);
+                const key = e.target.dataset.key;
+                state.interaction.draggedVertex = key;
+                state.interaction.selectedVertexKey = key;
+                e.target.style.cursor = 'grabbing';
+                drawAll();
+            }
+        }
+
+        function handlePointerMove(e) {
+            if (state.interaction.draggedVertex) {
+                e.preventDefault();
+                const pos = getMousePos(e);
+                const key = state.interaction.draggedVertex;
+                state.vertices[key].x = pos.x;
+                state.vertices[key].y = pos.y;
+                drawAll();
+            }
+        }
+
+        function handlePointerUp(e) {
+            if (state.interaction.draggedVertex) {
+                e.target.style.cursor = 'grab';
+                state.interaction.draggedVertex = null;
+                e.target.releasePointerCapture(e.pointerId);
+            }
+        }
+        
+        function handleKeyDown(e) {
+            const key = e.key;
+            if (key === 'Tab') {
+                e.preventDefault();
+                const keys = Object.keys(state.vertices);
+                let currentIndex = keys.indexOf(state.interaction.selectedVertexKey);
+                currentIndex = (currentIndex + (e.shiftKey ? -1 : 1) + keys.length) % keys.length;
+                state.interaction.selectedVertexKey = keys[currentIndex];
+                document.getElementById(`vertex-${state.interaction.selectedVertexKey}`).focus();
+                drawAll();
+                return;
+            }
+
+            if (state.interaction.selectedVertexKey && key.startsWith('Arrow')) {
+                e.preventDefault();
+                const step = e.shiftKey ? 10 : 1;
+                const vertex = state.vertices[state.interaction.selectedVertexKey];
+                if (key === 'ArrowUp') vertex.y -= step;
+                if (key === 'ArrowDown') vertex.y += step;
+                if (key === 'ArrowLeft') vertex.x -= step;
+                if (key === 'ArrowRight') vertex.x += step;
+                drawAll();
+            }
+        }
+
+        // --- GESTION DES CONTRÔLES UI ---
+
+        function handleReset() {
+            const { width, height } = state.interaction.svgRect;
+            state.vertices = {
+                A: { x: width * 0.25, y: height * 0.75 },
+                B: { x: width * 0.75, y: height * 0.75 },
+                C: { x: width * 0.5, y: height * 0.25 },
+            };
+            drawAll();
+        }
+        
+        function handleFitView() {
+            const { A, B, C } = state.vertices;
+            const padding = 50;
+            const minX = Math.min(A.x, B.x, C.x) - padding;
+            const maxX = Math.max(A.x, B.x, C.x) + padding;
+            const minY = Math.min(A.y, B.y, C.y) - padding;
+            const maxY = Math.max(A.y, B.y, C.y) + padding;
+            
+            svg.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+        }
+
+        function triggerDownload(href, filename) {
+            const link = document.createElement('a');
+            link.href = href;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function handleExportSVG() {
+            // Assurer que les styles sont inline pour l'export
+            const svgClone = svg.cloneNode(true);
+            const style = document.createElement('style');
+            style.textContent = Array.from(document.styleSheets)
+                .map(s => Array.from(s.cssRules).map(r => r.cssText).join('\n'))
+                .join('\n');
+            svgClone.insertBefore(style, svgClone.firstChild);
+            
+            const svgData = new XMLSerializer().serializeToString(svgClone);
+            const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-s' });
+            const url = URL.createObjectURL(blob);
+            triggerDownload(url, 'triangle-hauteurs.svg');
+            URL.revokeObjectURL(url);
+        }
+
+        function handleExportPNG() {
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const { width, height } = state.interaction.svgRect;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            
+            const img = new Image();
+            const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+
+            img.onload = () => {
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0);
+                URL.revokeObjectURL(url);
+                triggerDownload(canvas.toDataURL('image/png'), 'triangle-hauteurs.png');
+            };
+            img.src = url;
+        }
+
+
+        // --- INITIALISATION ---
+
+        function init() {
+            // Initialiser les états des checkboxes
+            controls.checkGrid.checked = state.ui.showGrid;
+            controls.checkLabels.checked = state.ui.showLabels;
+            controls.checkRightAngles.checked = state.ui.showRightAngles;
+            
+            // Attacher les écouteurs d'événements
+            svg.addEventListener('pointerdown', handlePointerDown);
+            svg.addEventListener('pointermove', handlePointerMove);
+            svg.addEventListener('pointerup', handlePointerUp);
+            window.addEventListener('keydown', handleKeyDown);
+
+            controls.checkGrid.addEventListener('change', (e) => {
+                state.ui.showGrid = e.target.checked;
+                drawGrid();
+            });
+            controls.checkLabels.addEventListener('change', (e) => {
+                state.ui.showLabels = e.target.checked;
+                drawAll();
+            });
+            controls.checkRightAngles.addEventListener('change', (e) => {
+                state.ui.showRightAngles = e.target.checked;
+                drawAll();
+            });
+
+            controls.btnReset.addEventListener('click', handleReset);
+            controls.btnFitView.addEventListener('click', handleFitView);
+            controls.btnExportSVG.addEventListener('click', handleExportSVG);
+            controls.btnExportPNG.addEventListener('click', handleExportPNG);
+
+            // Gérer le redimensionnement de la fenêtre
+            const resizeObserver = new ResizeObserver(() => {
+                state.interaction.svgRect = svg.getBoundingClientRect();
+                svg.setAttribute('viewBox', `0 0 ${state.interaction.svgRect.width} ${state.interaction.svgRect.height}`);
+                drawGrid();
+                drawAll();
+            });
+            resizeObserver.observe(svg);
+            
+            // Premier rendu
+            state.interaction.svgRect = svg.getBoundingClientRect();
+            svg.setAttribute('viewBox', `0 0 ${state.interaction.svgRect.width} ${state.interaction.svgRect.height}`);
+            handleReset(); // Positionne le triangle initialement
+            drawGrid();
+            drawAll();
+        }
+
+        init();
+    });
+    </script>
+</body>
+</html>
+
+
+
